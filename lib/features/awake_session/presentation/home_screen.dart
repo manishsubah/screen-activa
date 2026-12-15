@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
-import 'package:screen_activa/features/awake_session/presentation/widgets/status_ring.dart';
+import 'package:screen_activa/features/awake_session/presentation/widgets/session_status_card.dart';
 import 'package:screen_activa/features/awake_session/presentation/widgets/timer_presets_section.dart';
 import 'package:screen_activa/features/schedule/application/schedule_notifier.dart';
 
@@ -24,7 +24,7 @@ class HomeScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
-        StatusRing(
+        SessionStatusCard(
           session: session,
           onToggle: () => unawaited(notifier.toggleIndefinite()),
         ),

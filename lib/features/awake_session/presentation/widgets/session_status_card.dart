@@ -4,8 +4,8 @@ import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/core/utils/duration_formatter.dart';
 import 'package:screen_activa/features/awake_session/domain/awake_session.dart';
 
-class StatusRing extends StatelessWidget {
-  const StatusRing({
+class SessionStatusCard extends StatelessWidget {
+  const SessionStatusCard({
     super.key,
     required this.session,
     required this.onToggle,
@@ -78,7 +78,9 @@ class StatusRing extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         gradient: isActive ? activeGradient : null,
-        color: isActive ? null : (isDark ? AppTheme.darkSurface : AppTheme.lightSurface),
+        color: isActive
+            ? null
+            : (isDark ? AppTheme.darkSurface : AppTheme.lightSurface),
         border: Border.all(color: borderColor),
       ),
       child: Column(

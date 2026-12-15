@@ -8,7 +8,6 @@ abstract interface class StorageService {
   Future<void> setBool(String key, bool value);
   Future<int?> getInt(String key);
   Future<void> setInt(String key, int value);
-  Future<void> remove(String key);
 }
 
 final class SharedPreferencesStorageService implements StorageService {
@@ -47,10 +46,5 @@ final class SharedPreferencesStorageService implements StorageService {
     if (!saved) {
       throw StorageException('Failed to persist int for key "$key".');
     }
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    await _preferences.remove(key);
   }
 }

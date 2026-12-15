@@ -83,11 +83,6 @@ final class InMemoryStorageService implements StorageService {
   Future<void> setInt(String key, int value) async {
     _store[key] = value;
   }
-
-  @override
-  Future<void> remove(String key) async {
-    _store.remove(key);
-  }
 }
 
 final class FakePowerService implements PowerService {

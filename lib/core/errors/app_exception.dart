@@ -15,7 +15,3 @@ final class WakeLockException extends AppException {
 final class StorageException extends AppException {
   const StorageException(super.message, [super.cause]);
 }
-
-final class PlatformIntegrationException extends AppException {
-  const PlatformIntegrationException(super.message, [super.cause]);
-}
