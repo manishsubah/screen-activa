@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 abstract final class AppConstants {
   static const String appName = 'Screen Activa';
+  static const String appVersion = '1.0.0';
   static const Size defaultWindowSize = Size(420, 640);
   static const Size minWindowSize = Size(380, 560);
 

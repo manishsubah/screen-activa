@@ -1,4 +1,4 @@
-package com.example.screen_activa
+package com.manishsubah.screenactiva
 
 import io.flutter.embedding.android.FlutterActivity
 

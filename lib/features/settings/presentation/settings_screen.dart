@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:screen_activa/core/constants/app_constants.dart';
+import 'package:screen_activa/core/constants/legal_constants.dart';
 import 'package:screen_activa/features/settings/application/settings_notifier.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -117,7 +118,86 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('Terms & Conditions'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(
+                  _showLegalDialog(
+                    context,
+                    title: 'Terms & Conditions',
+                    body: LegalConstants.termsAndConditions,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.gavel_outlined),
+                title: const Text('License'),
+                subtitle: const Text('MIT License'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(
+                  _showLegalDialog(
+                    context,
+                    title: 'License',
+                    body: LegalConstants.appLicense,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.article_outlined),
+                title: const Text('Open Source Licenses'),
+                subtitle: const Text('Third-party package attributions'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: AppConstants.appName,
+                  applicationVersion: AppConstants.appVersion,
+                ),
+              ),
+              const Divider(height: 1),
+              const ListTile(
+                leading: Icon(Icons.info_outline_rounded),
+                title: Text('Version'),
+                trailing: Text(AppConstants.appVersion),
+              ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Future<void> _showLegalDialog(
+    BuildContext context, {
+    required String title,
+    required String body,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 360,
+          child: SingleChildScrollView(
+            child: Text(
+              body.trim(),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 }
