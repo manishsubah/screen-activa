@@ -39,13 +39,9 @@ class _ScreenActivaAppState extends ConsumerState<ScreenActivaApp> {
       onStartPreset: (duration) => unawaited(
         ref.read(awakeSessionProvider.notifier).startCountdown(duration),
       ),
-      onShowWindow: () => unawaited(_showWindow()),
+      onShowWindow: () => unawaited(showDesktopWindow()),
       onQuit: () => unawaited(_quitApp()),
     );
-  }
-
-  Future<void> _showWindow() async {
-    await showDesktopWindow();
   }
 
   Future<void> _quitApp() async {

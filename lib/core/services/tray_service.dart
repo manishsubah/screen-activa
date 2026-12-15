@@ -51,6 +51,12 @@ final class DesktopTrayService with TrayListener implements TrayService {
     _onQuit = onQuit;
 
     trayManager.addListener(this);
+    await trayManager.setIcon(
+      Platform.isMacOS
+          ? 'assets/icons/tray_icon_macos.png'
+          : 'assets/icons/tray_icon_windows.png',
+      isTemplate: Platform.isMacOS,
+    );
     _initialized = true;
 
     await updateStatus(
