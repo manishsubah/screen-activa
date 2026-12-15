@@ -1,0 +1,34 @@
+---
+description: Screen Activa architecture, SOLID, OOP, Riverpod, and coding standards
+alwaysApply: true
+---
+
+# Screen Activa Engineering Standards
+
+## Architecture
+- Use feature-first Clean Modular Architecture under `lib/`:
+  - `lib/app/`: Root `MaterialApp`, navigation, and `AppTheme`.
+  - `lib/core/`: Shared constants, typed exceptions, abstract service interfaces, platform implementations, and pure utilities.
+  - `lib/features/<feature>/`:
+    - `domain/`: Immutable entities, value objects, enums, and feature-specific contracts.
+    - `application/`: Riverpod `Notifier` / `AsyncNotifier` state controllers and providers.
+    - `presentation/`: Stateless/Consumer widgets and screens.
+- Dependencies point inward: `presentation` -> `application` -> `domain`. Concrete platform services implement `core/services/` interfaces and are injected via Riverpod providers.
+
+## SOLID & OOP Principles
+- **Single Responsibility (SRP)**: Widgets render UI only; Notifiers own state transitions; Services encapsulate OS/plugin APIs and storage.
+- **Open/Closed (OCP)**: Extend behavior via new implementations or enums/strategies rather than modifying core orchestration logic.
+- **Liskov Substitution (LSP)**: Every fake/mock or platform implementation of a service interface must honor the same contract and invariants.
+- **Interface Segregation (ISP)**: Keep service interfaces small and capability-focused (`WakeLockService`, `TrayService`, `StorageService`, `PowerService`, `HotkeyService`, `StartupService`).
+- **Dependency Inversion (DIP)**: Never call third-party plugins directly inside widgets or notifiers. Always depend on an abstract interface provided through Riverpod.
+
+## Dart, Flutter & Riverpod Conventions
+- Prefer immutable domain models with `const` constructors, `copyWith`, and value equality (`==` and `hashCode`).
+- Enable and respect strict Dart typing (`strict-casts`, `strict-inference`, `strict-raw-types`).
+- Use `ConsumerWidget` or `ConsumerStatefulWidget` and watch only the minimal state needed (`ref.watch(provider.select(...))` when appropriate).
+- Always dispose timers, streams, and listeners cleanly (`ref.onDispose`).
+- Never leave dead code, tutorial comments, or `print()` calls in production code.
+
+## Testing
+- Every Riverpod Notifier in `application/` must have unit tests using fake implementations of its service interfaces.
+- Run `flutter analyze` and `flutter test` before considering any phase complete.

@@ -1,0 +1,103 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:screen_activa/core/services/service_providers.dart';
+import 'package:screen_activa/core/services/storage_service.dart';
+import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
+import 'package:screen_activa/features/awake_session/domain/session_mode.dart';
+import 'package:screen_activa/features/schedule/domain/work_schedule.dart';
+
+final scheduleProvider = NotifierProvider<ScheduleNotifier, WorkSchedule>(
+  ScheduleNotifier.new,
+);
+
+class ScheduleNotifier extends Notifier<WorkSchedule> {
+  static const String _storageKey = 'work_schedule_v1';
+  Timer? _evaluator;
+
+  StorageService get _storage => ref.read(storageServiceProvider);
+
+  @override
+  WorkSchedule build() {
+    ref.onDispose(_stopEvaluator);
+    unawaited(_load());
+    _startEvaluator();
+    return const WorkSchedule.defaults();
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    state = state.copyWith(enabled: enabled);
+    await _persist();
+    await evaluateNow();
+  }
+
+  Future<void> setStartTime(TimeOfDay time) async {
+    state = state.copyWith(startTime: time);
+    await _persist();
+    await evaluateNow();
+  }
+
+  Future<void> setEndTime(TimeOfDay time) async {
+    state = state.copyWith(endTime: time);
+    await _persist();
+    await evaluateNow();
+  }
+
+  Future<void> toggleWeekday(int weekday) async {
+    final updated = Set<int>.from(state.weekdays);
+    if (updated.contains(weekday)) {
+      if (updated.length == 1) {
+        return;
+      }
+      updated.remove(weekday);
+    } else {
+      updated.add(weekday);
+    }
+    state = state.copyWith(weekdays: updated);
+    await _persist();
+    await evaluateNow();
+  }
+
+  Future<void> evaluateNow() async {
+    final session = ref.read(awakeSessionProvider);
+    final sessionNotifier = ref.read(awakeSessionProvider.notifier);
+    final within = state.isWithinSchedule(DateTime.now());
+
+    if (within && !session.isActive && !session.pausedByBatteryGuard) {
+      await sessionNotifier.startIndefinite(mode: SessionMode.scheduled);
+    } else if (!within && session.isActive && session.mode == SessionMode.scheduled) {
+      await sessionNotifier.stop();
+    }
+  }
+
+  Future<void> _load() async {
+    final raw = await _storage.getString(_storageKey);
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
+    try {
+      state = WorkSchedule.fromJson(raw);
+      await evaluateNow();
+    } catch (_) {
+      // Ignore malformed stored schedule and keep defaults.
+    }
+  }
+
+  Future<void> _persist() async {
+    await _storage.setString(_storageKey, state.toJson());
+  }
+
+  void _startEvaluator() {
+    _stopEvaluator();
+    _evaluator = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(evaluateNow());
+    });
+  }
+
+  void _stopEvaluator() {
+    _evaluator?.cancel();
+    _evaluator = null;
+  }
+}

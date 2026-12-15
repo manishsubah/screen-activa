@@ -1,0 +1,123 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:screen_activa/features/settings/application/settings_notifier.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('Light'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('Dark'),
+                    ),
+                  ],
+                  selected: {settings.themeMode},
+                  onSelectionChanged: (selection) =>
+                      unawaited(notifier.setThemeMode(selection.first)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                title: const Text('Battery Guard'),
+                subtitle: Text(
+                  'Pause when battery drops to ${settings.batteryThreshold}% or below.',
+                ),
+                value: settings.batteryGuardEnabled,
+                onChanged: (value) =>
+                    unawaited(notifier.setBatteryGuardEnabled(value)),
+              ),
+              if (settings.batteryGuardEnabled)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Slider(
+                    value: settings.batteryThreshold.toDouble(),
+                    min: 5,
+                    max: 50,
+                    divisions: 9,
+                    label: '${settings.batteryThreshold}%',
+                    onChanged: (value) =>
+                        unawaited(notifier.setBatteryThreshold(value.round())),
+                  ),
+                ),
+              const Divider(height: 1),
+              SwitchListTile(
+                title: const Text('Pause When Unplugged'),
+                subtitle: const Text(
+                  'Automatically stop keep-awake when switching to battery power.',
+                ),
+                value: settings.pauseOnUnplug,
+                onChanged: (value) =>
+                    unawaited(notifier.setPauseOnUnplug(value)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                title: const Text('Launch at Startup'),
+                subtitle: const Text(
+                  'Start Screen Activa automatically when you log in.',
+                ),
+                value: settings.launchAtStartup,
+                onChanged: (value) =>
+                    unawaited(notifier.setLaunchAtStartup(value)),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                title: const Text('Global Shortcut (Alt + Shift + A)'),
+                subtitle: const Text(
+                  'Toggle Screen Activa from anywhere on your desktop.',
+                ),
+                value: settings.globalHotkeyEnabled,
+                onChanged: (value) =>
+                    unawaited(notifier.setGlobalHotkeyEnabled(value)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

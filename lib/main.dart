@@ -1,34 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:screen_activa/app/app.dart';
+import 'package:screen_activa/core/services/service_providers.dart';
+import 'package:screen_activa/core/services/storage_service.dart';
+import 'package:screen_activa/core/services/tray_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await configureDesktopWindow();
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final preferences = await SharedPreferences.getInstance();
+  final storageService = SharedPreferencesStorageService(preferences);
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Screen Activa',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const HomePage(),
-    );
-  }
-}
-
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text('Screen Activa'),
-      ),
-    );
-  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        storageServiceProvider.overrideWithValue(storageService),
+      ],
+      child: const ScreenActivaApp(),
+    ),
+  );
 }
