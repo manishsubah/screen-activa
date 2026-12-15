@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 import 'package:screen_activa/features/awake_session/presentation/widgets/status_ring.dart';
 import 'package:screen_activa/features/awake_session/presentation/widgets/timer_presets_section.dart';
+import 'package:screen_activa/features/schedule/application/schedule_notifier.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -14,54 +16,94 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(awakeSessionProvider);
     final notifier = ref.read(awakeSessionProvider.notifier);
+    final schedule = ref.watch(scheduleProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
-        const SizedBox(height: 8),
         StatusRing(
           session: session,
           onToggle: () => unawaited(notifier.toggleIndefinite()),
         ),
-        const SizedBox(height: 20),
         if (session.errorMessage != null) ...[
+          const SizedBox(height: 12),
           Card(
-            color: Theme.of(context).colorScheme.errorContainer,
+            color: colorScheme.errorContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
                 session.errorMessage!,
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onErrorContainer,
+                  color: colorScheme.onErrorContainer,
+                  fontSize: 13,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
         ],
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () => unawaited(notifier.toggleIndefinite()),
-                icon: Icon(
-                  session.isActive ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                ),
-                label: Text(
-                  session.isActive ? 'Deactivate' : 'Keep Awake Indefinitely',
-                ),
-              ),
-            ),
-          ],
-        ),
         const SizedBox(height: 16),
         TimerPresetsSection(
+          activeDuration: session.isActive ? session.targetDuration : null,
           onSelectPreset: (duration) =>
               unawaited(notifier.startCountdown(duration)),
           onPickCustomDuration: () =>
               unawaited(_showCustomDurationDialog(context, notifier)),
           onPickUntilTime: () =>
               unawaited(_showUntilTimePicker(context, notifier)),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppTheme.darkSurfaceSubtle
+                : AppTheme.lightSurfaceSubtle,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colorScheme.outlineVariant),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: RichText(
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Work Schedule · '),
+                      TextSpan(
+                        text:
+                            '${schedule.startTime.format(context)}–${schedule.endTime.format(context)}',
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                schedule.enabled ? 'ON' : 'OFF',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: schedule.enabled
+                      ? colorScheme.secondary
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

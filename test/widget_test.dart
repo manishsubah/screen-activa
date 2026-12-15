@@ -30,7 +30,6 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Screen Activa'), findsOneWidget);
     expect(find.text('Keep Awake Indefinitely'), findsOneWidget);
 
     await tester.tap(find.text('Keep Awake Indefinitely'));
