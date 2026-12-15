@@ -7,10 +7,14 @@ class MainFlutterWindow: NSWindow {
     // Stay transparent until Dart reports the first frame, so no blank window is
     // seen. Hiding the window instead would keep the Flutter engine from starting.
     self.alphaValue = 0
-    // Never leave the window invisible if startup fails.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
-      self?.alphaValue = 1
-    }
+    #if !DEBUG
+      // Never leave the window invisible if startup fails. Not in debug builds:
+      // the IDE can hold Dart paused for longer than this, which would reveal a
+      // black window, and startup errors are already shown in its console.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+        self?.alphaValue = 1
+      }
+    #endif
 
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
