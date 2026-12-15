@@ -21,6 +21,8 @@ The big circle on the main screen shows the current state. It shows the time lef
 - Choose the start time, end time, and the days of the week.
 - The default is 9:00 AM to 6:00 PM, Monday to Friday. The schedule is off until you turn it on.
 - A schedule only starts or stops sessions it started itself. It does not interrupt a session you started manually.
+- If you stop a session during scheduled hours, the schedule stays off until its next start time. Turn the schedule off and on to restart it sooner.
+- A schedule that runs past midnight belongs to the day it starts on.
 
 ### Menu Bar and System Tray
 
@@ -38,12 +40,13 @@ The big circle on the main screen shows the current state. It shows the time lef
 - When the battery drops to 20% or lower, Screen Activa pauses the keep awake session to protect your battery.
 - You can change the threshold between 5% and 50%, or turn the guard off.
 - **Pause When Unplugged:** when on, the session pauses as soon as the computer runs on battery. This is off by default.
+- A paused session resumes by itself when power recovers, unless its timer has run out.
 
 ### Settings
 
 - **Appearance:** System, Light, or Dark theme. The default follows your computer.
 - **Battery Guard:** threshold and unplugged behavior, as described above.
-- **Launch at Startup:** start Screen Activa when you log in. This is off by default.
+- **Launch at Startup:** start Screen Activa when you log in. This is off by default. On a Mac, it needs macOS 13 or later.
 - **Global Shortcut:** turn the Alt + Shift + A shortcut on or off.
 
 ## Getting Started

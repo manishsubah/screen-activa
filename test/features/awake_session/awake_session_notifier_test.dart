@@ -69,4 +69,17 @@ void main() {
     expect(fakeWakeLock.enabled, isFalse);
     expect(fakeTray.lastSummary, contains('Battery Guard'));
   });
+
+  test('session stays active when the wake lock cannot be released', () async {
+    final notifier = container.read(awakeSessionProvider.notifier);
+    await notifier.startIndefinite();
+    fakeWakeLock.failDisable = true;
+
+    await notifier.pauseForBatteryGuard();
+    expect(container.read(awakeSessionProvider).isActive, isTrue);
+    expect(container.read(awakeSessionProvider).errorMessage, isNotNull);
+
+    await notifier.stop();
+    expect(container.read(awakeSessionProvider).isActive, isTrue);
+  });
 }

@@ -3,12 +3,15 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:screen_activa/core/constants/app_constants.dart';
 import 'package:screen_activa/core/utils/duration_formatter.dart';
 import 'package:tray_manager/legacy.dart';
 import 'package:window_manager/legacy.dart';
 
 abstract interface class TrayService {
+  /// Creates the tray icon. Status updates sent before this completes are
+  /// dropped, so callers must send the current status afterwards.
   Future<void> initialize({
     required VoidCallback onToggle,
     required ValueChanged<Duration> onStartPreset,
@@ -58,11 +61,6 @@ final class DesktopTrayService with TrayListener implements TrayService {
       isTemplate: Platform.isMacOS,
     );
     _initialized = true;
-
-    await updateStatus(
-      isActive: false,
-      statusSummary: 'Inactive',
-    );
   }
 
   @override
@@ -177,6 +175,8 @@ Future<void> showDesktopWindow() async {
   await windowManager.focus();
 }
 
+/// Sizes and places the window. [revealDesktopWindow] shows it once there is
+/// something to see.
 Future<void> configureDesktopWindow() async {
   if (kIsWeb || !(Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
     return;
@@ -190,8 +190,18 @@ Future<void> configureDesktopWindow() async {
     title: AppConstants.appName,
   );
 
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
-    await windowManager.show();
-    await windowManager.focus();
-  });
+  await windowManager.waitUntilReadyToShow(windowOptions);
+}
+
+/// Shows the window after Flutter has drawn its first frame.
+Future<void> revealDesktopWindow() async {
+  if (kIsWeb || !(Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
+    return;
+  }
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+  if (Platform.isMacOS) {
+    // MainFlutterWindow starts fully transparent.
+    await windowManager.setOpacity(1);
+  }
+  await showDesktopWindow();
 }

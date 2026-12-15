@@ -16,18 +16,23 @@ final scheduleProvider = NotifierProvider<ScheduleNotifier, WorkSchedule>(
 class ScheduleNotifier extends Notifier<WorkSchedule> {
   static const String _storageKey = 'work_schedule_v1';
   Timer? _evaluator;
+  DateTime? _enabledAt;
 
   StorageService get _storage => ref.read(storageServiceProvider);
 
   @override
   WorkSchedule build() {
     ref.onDispose(_stopEvaluator);
-    unawaited(_load());
+    // Deferred because it needs the state returned below.
+    unawaited(Future<void>.microtask(evaluateNow));
     _startEvaluator();
-    return const WorkSchedule.defaults();
+    return _readSaved();
   }
 
   Future<void> setEnabled(bool enabled) async {
+    if (enabled) {
+      _enabledAt = ref.read(clockProvider)();
+    }
     state = state.copyWith(enabled: enabled);
     await _persist();
     await evaluateNow();
@@ -63,26 +68,40 @@ class ScheduleNotifier extends Notifier<WorkSchedule> {
   Future<void> evaluateNow() async {
     final session = ref.read(awakeSessionProvider);
     final sessionNotifier = ref.read(awakeSessionProvider.notifier);
-    final within = state.isWithinSchedule(DateTime.now());
+    final windowStart = state.windowStart(ref.read(clockProvider)());
+    final within = windowStart != null;
 
+    if (within &&
+        _isStoppedForWindow(session.stoppedByUserAt, windowStart)) {
+      return;
+    }
     if (within && !session.isActive && !session.pausedByBatteryGuard) {
       await sessionNotifier.startIndefinite(mode: SessionMode.scheduled);
     } else if (!within && session.isActive && session.mode == SessionMode.scheduled) {
-      await sessionNotifier.stop();
+      await sessionNotifier.stop(byUser: false);
     }
   }
 
-  Future<void> _load() async {
-    final raw = await _storage.getString(_storageKey);
-    if (raw == null || raw.isEmpty) {
-      return;
+  /// Whether the user's last stop still applies to the current window.
+  /// Turning the schedule on again overrides an earlier stop.
+  bool _isStoppedForWindow(DateTime? stoppedAt, DateTime windowStart) {
+    if (stoppedAt == null || stoppedAt.isBefore(windowStart)) {
+      return false;
     }
+    final enabledAt = _enabledAt;
+    return enabledAt == null || stoppedAt.isAfter(enabledAt);
+  }
+
+  WorkSchedule _readSaved() {
     try {
-      state = WorkSchedule.fromJson(raw);
-      await evaluateNow();
+      final raw = _storage.getString(_storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        return WorkSchedule.fromJson(raw);
+      }
     } catch (_) {
       // Ignore malformed stored schedule and keep defaults.
     }
+    return const WorkSchedule.defaults();
   }
 
   Future<void> _persist() async {

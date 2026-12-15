@@ -28,18 +28,37 @@ final class WorkSchedule {
   final TimeOfDay endTime;
   final Set<int> weekdays;
 
-  bool isWithinSchedule(DateTime moment) {
-    if (!enabled || !weekdays.contains(moment.weekday)) {
-      return false;
+  bool isWithinSchedule(DateTime moment) => windowStart(moment) != null;
+
+  /// Start of the active window containing [moment], or null if outside one.
+  ///
+  /// An overnight window belongs to the weekday it starts on.
+  DateTime? windowStart(DateTime moment) {
+    if (!enabled) {
+      return null;
     }
     final nowMinutes = moment.hour * 60 + moment.minute;
     final startMinutes = startTime.hour * 60 + startTime.minute;
     final endMinutes = endTime.hour * 60 + endTime.minute;
+    final isOvernight = startMinutes > endMinutes;
 
-    if (startMinutes <= endMinutes) {
-      return nowMinutes >= startMinutes && nowMinutes < endMinutes;
+    final int dayOffset;
+    if (nowMinutes >= startMinutes && (isOvernight || nowMinutes < endMinutes)) {
+      dayOffset = 0;
+    } else if (isOvernight && nowMinutes < endMinutes) {
+      dayOffset = -1;
+    } else {
+      return null;
     }
-    return nowMinutes >= startMinutes || nowMinutes < endMinutes;
+
+    final start = DateTime(
+      moment.year,
+      moment.month,
+      moment.day + dayOffset,
+      startTime.hour,
+      startTime.minute,
+    );
+    return weekdays.contains(start.weekday) ? start : null;
   }
 
   WorkSchedule copyWith({

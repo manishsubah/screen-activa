@@ -21,6 +21,8 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
   WakeLockService get _wakeLock => ref.read(wakeLockServiceProvider);
   TrayService get _tray => ref.read(trayServiceProvider);
 
+  DateTime _now() => ref.read(clockProvider)();
+
   @override
   AwakeSession build() {
     ref.onDispose(_stopTicker);
@@ -38,14 +40,14 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
   Future<void> startIndefinite({SessionMode mode = SessionMode.indefinite}) async {
     try {
       await _wakeLock.enable();
-      final now = DateTime.now();
+      final now = _now();
       state = AwakeSession(
         isActive: true,
         mode: mode,
         startedAt: now,
       );
       _startTicker();
-      await _syncTray();
+      await syncTray();
     } on AppException catch (error) {
       state = state.copyWith(errorMessage: error.message);
     }
@@ -57,7 +59,7 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
     }
     try {
       await _wakeLock.enable();
-      final now = DateTime.now();
+      final now = _now();
       state = AwakeSession(
         isActive: true,
         mode: SessionMode.countdown,
@@ -67,14 +69,14 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
         remaining: duration,
       );
       _startTicker();
-      await _syncTray();
+      await syncTray();
     } on AppException catch (error) {
       state = state.copyWith(errorMessage: error.message);
     }
   }
 
   Future<void> startUntil(DateTime targetTime) async {
-    final now = DateTime.now();
+    final now = _now();
     final remaining = targetTime.difference(now);
     if (remaining <= Duration.zero) {
       return;
@@ -90,34 +92,80 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
         remaining: remaining,
       );
       _startTicker();
-      await _syncTray();
+      await syncTray();
     } on AppException catch (error) {
       state = state.copyWith(errorMessage: error.message);
     }
   }
 
+  /// Pauses the session, keeping its details so it can be resumed later.
+  ///
+  /// If the wake lock cannot be released the session stays active, so the UI
+  /// never claims the screen can sleep while it is still held awake.
   Future<void> pauseForBatteryGuard() async {
     if (!state.isActive) {
       return;
     }
-    _stopTicker();
     try {
       await _wakeLock.disable();
-    } on AppException {
-      // Best-effort disable when battery guard triggers.
+      _stopTicker();
+      state = state.copyWith(
+        isActive: false,
+        pausedByBatteryGuard: true,
+        clearError: true,
+      );
+      await syncTray();
+    } on AppException catch (error) {
+      state = state.copyWith(errorMessage: error.message);
     }
-    state = const AwakeSession.inactive().copyWith(
-      pausedByBatteryGuard: true,
-    );
-    await _syncTray();
   }
 
-  Future<void> stop() async {
-    _stopTicker();
+  /// Continues a session paused by [pauseForBatteryGuard].
+  ///
+  /// Expired timers are discarded, and scheduled sessions are handed back to
+  /// the schedule, which restarts them only if it is still within its hours.
+  Future<void> resumeFromBatteryGuard() async {
+    final paused = state;
+    if (!paused.pausedByBatteryGuard) {
+      return;
+    }
+    final now = _now();
+    final endsAt = paused.endsAt;
+    final isExpired = endsAt != null && !endsAt.isAfter(now);
+    if (isExpired || paused.mode == SessionMode.scheduled) {
+      state = const AwakeSession.inactive();
+      await syncTray();
+      return;
+    }
+    try {
+      await _wakeLock.enable();
+      if (state != paused) {
+        // The user started or stopped a session in the meantime.
+        return;
+      }
+      state = paused.copyWith(
+        isActive: true,
+        pausedByBatteryGuard: false,
+        remaining: endsAt?.difference(now),
+        clearError: true,
+      );
+      _startTicker();
+      await syncTray();
+    } on AppException catch (error) {
+      state = state.copyWith(errorMessage: error.message);
+    }
+  }
+
+  /// Ends the session. Pass [byUser] as false when it ends automatically.
+  ///
+  /// The ticker keeps running until the wake lock is released, so an expired
+  /// timer retries if releasing fails.
+  Future<void> stop({bool byUser = true}) async {
     try {
       await _wakeLock.disable();
-      state = const AwakeSession.inactive();
-      await _syncTray();
+      _stopTicker();
+      state = AwakeSession.inactive(stoppedByUserAt: byUser ? _now() : null);
+      await syncTray();
     } on AppException catch (error) {
       state = state.copyWith(errorMessage: error.message);
     }
@@ -139,33 +187,32 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
     if (!state.isActive || state.startedAt == null) {
       return;
     }
-    final now = DateTime.now();
+    final now = _now();
     final elapsed = now.difference(state.startedAt!);
 
     if (state.endsAt != null) {
       final remaining = state.endsAt!.difference(now);
       if (remaining <= Duration.zero) {
-        await stop();
+        await stop(byUser: false);
         return;
       }
       state = state.copyWith(
         elapsed: elapsed,
         remaining: remaining,
-        clearError: true,
       );
       if (remaining.inSeconds % 30 == 0) {
-        await _syncTray();
+        await syncTray();
       }
       return;
     }
 
     state = state.copyWith(
       elapsed: elapsed,
-      clearError: true,
     );
   }
 
-  Future<void> _syncTray() async {
+  /// Pushes the current session status to the tray.
+  Future<void> syncTray() async {
     final summary = _buildTraySummary();
     await _tray.updateStatus(
       isActive: state.isActive,

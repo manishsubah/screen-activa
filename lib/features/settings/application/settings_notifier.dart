@@ -38,8 +38,33 @@ class SettingsNotifier extends Notifier<AppSettings> {
       unawaited(_powerSubscription?.cancel());
       _batteryPollTimer?.cancel();
     });
-    unawaited(_initialize());
-    return const AppSettings();
+    // Deferred because it needs the state returned below.
+    unawaited(Future<void>.microtask(_initialize));
+    return _readSaved();
+  }
+
+  /// Read synchronously so the first frame already uses the saved theme.
+  AppSettings _readSaved() {
+    try {
+      final themeName = _storage.getString(_themeModeKey);
+      final batteryGuard = _storage.getBool(_batteryGuardKey);
+      final threshold = _storage.getInt(_batteryThresholdKey);
+      final pauseOnUnplug = _storage.getBool(_pauseOnUnplugKey);
+      final launchAtStartup = _storage.getBool(_launchAtStartupKey);
+      final globalHotkey = _storage.getBool(_globalHotkeyKey);
+
+      return AppSettings(
+        themeMode: _parseThemeMode(themeName),
+        batteryGuardEnabled: batteryGuard ?? true,
+        batteryThreshold: threshold ?? AppConstants.defaultBatteryThreshold,
+        pauseOnUnplug: pauseOnUnplug ?? false,
+        launchAtStartup: launchAtStartup ?? false,
+        globalHotkeyEnabled: globalHotkey ?? true,
+      );
+    } catch (_) {
+      // Keep defaults when a stored value has an unexpected type.
+      return const AppSettings();
+    }
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -66,14 +91,16 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await checkPowerGuard();
   }
 
-  Future<void> setLaunchAtStartup(bool enabled) async {
-    state = state.copyWith(launchAtStartup: enabled);
-    await _storage.setBool(_launchAtStartupKey, enabled);
+  /// Returns whether the system accepted the change. The setting always ends
+  /// up showing what the system reports.
+  Future<bool> setLaunchAtStartup(bool enabled) async {
     try {
       await _startupService.setEnabled(enabled);
     } catch (_) {
-      // Non-fatal on unsupported platforms.
+      // Reported through the return value below.
     }
+    await _syncLaunchAtStartup();
+    return state.launchAtStartup == enabled;
   }
 
   Future<void> setGlobalHotkeyEnabled(bool enabled) async {
@@ -82,12 +109,16 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _syncHotkey();
   }
 
+  /// Pauses the active session when a power rule is violated, and resumes a
+  /// paused one once no rule is violated any more.
   Future<void> checkPowerGuard() async {
-    if (!state.batteryGuardEnabled && !state.pauseOnUnplug) {
+    final session = ref.read(awakeSessionProvider);
+    if (!session.isActive && !session.pausedByBatteryGuard) {
       return;
     }
-    final session = ref.read(awakeSessionProvider);
-    if (!session.isActive) {
+    final notifier = ref.read(awakeSessionProvider.notifier);
+    if (!state.batteryGuardEnabled && !state.pauseOnUnplug) {
+      await notifier.resumeFromBatteryGuard();
       return;
     }
 
@@ -99,27 +130,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
         snapshot.batteryLevel <= state.batteryThreshold;
 
     if (unpluggedViolation || lowBatteryViolation) {
-      await ref.read(awakeSessionProvider.notifier).pauseForBatteryGuard();
+      await notifier.pauseForBatteryGuard();
+    } else if (snapshot.source != PowerSource.unknown) {
+      // An unknown source is a failed reading, not a recovery.
+      await notifier.resumeFromBatteryGuard();
     }
   }
 
   Future<void> _initialize() async {
-    final themeName = await _storage.getString(_themeModeKey);
-    final batteryGuard = await _storage.getBool(_batteryGuardKey);
-    final threshold = await _storage.getInt(_batteryThresholdKey);
-    final pauseOnUnplug = await _storage.getBool(_pauseOnUnplugKey);
-    final launchAtStartup = await _storage.getBool(_launchAtStartupKey);
-    final globalHotkey = await _storage.getBool(_globalHotkeyKey);
-
-    state = AppSettings(
-      themeMode: _parseThemeMode(themeName),
-      batteryGuardEnabled: batteryGuard ?? true,
-      batteryThreshold: threshold ?? AppConstants.defaultBatteryThreshold,
-      pauseOnUnplug: pauseOnUnplug ?? false,
-      launchAtStartup: launchAtStartup ?? false,
-      globalHotkeyEnabled: globalHotkey ?? true,
-    );
-
     await _syncHotkey();
     _powerSubscription = _powerService.watchPowerSource().listen((_) {
       unawaited(checkPowerGuard());
@@ -127,6 +145,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
     _batteryPollTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       unawaited(checkPowerGuard());
     });
+    await _syncLaunchAtStartup();
+  }
+
+  Future<void> _syncLaunchAtStartup() async {
+    var enabled = false;
+    try {
+      enabled = await _startupService.isEnabled();
+    } catch (_) {
+      // Unsupported platforms cannot launch at startup.
+    }
+    state = state.copyWith(launchAtStartup: enabled);
+    await _storage.setBool(_launchAtStartupKey, enabled);
   }
 
   Future<void> _syncHotkey() async {

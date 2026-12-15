@@ -14,7 +14,15 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(awakeSessionProvider);
+    // The session changes every second while active, so watch only what is used.
+    final errorMessage = ref.watch(
+      awakeSessionProvider.select((session) => session.errorMessage),
+    );
+    final activeDuration = ref.watch(
+      awakeSessionProvider.select(
+        (session) => session.isActive ? session.targetDuration : null,
+      ),
+    );
     final notifier = ref.read(awakeSessionProvider.notifier);
     final schedule = ref.watch(scheduleProvider);
     final theme = Theme.of(context);
@@ -25,17 +33,16 @@ class HomeScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
         SessionStatusCard(
-          session: session,
           onToggle: () => unawaited(notifier.toggleIndefinite()),
         ),
-        if (session.errorMessage != null) ...[
+        if (errorMessage != null) ...[
           const SizedBox(height: 12),
           Card(
             color: colorScheme.errorContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                session.errorMessage!,
+                errorMessage,
                 style: TextStyle(
                   color: colorScheme.onErrorContainer,
                   fontSize: 13,
@@ -46,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 16),
         TimerPresetsSection(
-          activeDuration: session.isActive ? session.targetDuration : null,
+          activeDuration: activeDuration,
           onSelectPreset: (duration) =>
               unawaited(notifier.startCountdown(duration)),
           onPickCustomDuration: () =>

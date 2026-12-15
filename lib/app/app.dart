@@ -42,6 +42,11 @@ class _ScreenActivaAppState extends ConsumerState<ScreenActivaApp> {
       onShowWindow: () => unawaited(showDesktopWindow()),
       onQuit: () => unawaited(_quitApp()),
     );
+    if (!mounted) {
+      return;
+    }
+    // A schedule may have started a session before the tray was ready.
+    await ref.read(awakeSessionProvider.notifier).syncTray();
   }
 
   Future<void> _quitApp() async {

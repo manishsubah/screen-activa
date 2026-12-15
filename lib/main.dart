@@ -21,4 +21,5 @@ Future<void> main() async {
       child: const ScreenActivaApp(),
     ),
   );
+  await revealDesktopWindow();
 }

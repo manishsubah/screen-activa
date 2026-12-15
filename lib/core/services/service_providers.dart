@@ -7,6 +7,9 @@ import 'package:screen_activa/core/services/storage_service.dart';
 import 'package:screen_activa/core/services/tray_service.dart';
 import 'package:screen_activa/core/services/wake_lock_service.dart';
 
+/// Current time source, overridable in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 final wakeLockServiceProvider = Provider<WakeLockService>(
   (ref) => const WakeLockServiceImpl(),
 );

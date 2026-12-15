@@ -103,7 +103,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 value: settings.launchAtStartup,
                 onChanged: (value) =>
-                    unawaited(notifier.setLaunchAtStartup(value)),
+                    unawaited(_setLaunchAtStartup(context, notifier, value)),
               ),
               const Divider(height: 1),
               SwitchListTile(
@@ -170,6 +170,24 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _setLaunchAtStartup(
+    BuildContext context,
+    SettingsNotifier notifier,
+    bool enabled,
+  ) async {
+    final changed = await notifier.setLaunchAtStartup(enabled);
+    if (changed || !context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Couldn't change Launch at Startup. Check your system's startup or login items settings.",
+        ),
+      ),
     );
   }
 

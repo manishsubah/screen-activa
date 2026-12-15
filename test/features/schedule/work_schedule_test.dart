@@ -36,4 +36,24 @@ void main() {
     expect(decoded.endTime, original.endTime);
     expect(decoded.weekdays, original.weekdays);
   });
+
+  test('overnight window belongs to the day it starts on', () {
+    const schedule = WorkSchedule(
+      enabled: true,
+      startTime: TimeOfDay(hour: 22, minute: 0),
+      endTime: TimeOfDay(hour: 6, minute: 0),
+      weekdays: {DateTime.friday},
+    );
+
+    // 2026-12-18 is a Friday.
+    expect(schedule.isWithinSchedule(DateTime(2026, 12, 18, 2)), isFalse);
+    expect(schedule.isWithinSchedule(DateTime(2026, 12, 18, 23)), isTrue);
+    expect(schedule.isWithinSchedule(DateTime(2026, 12, 19, 2)), isTrue);
+    expect(schedule.isWithinSchedule(DateTime(2026, 12, 19, 6)), isFalse);
+    expect(schedule.isWithinSchedule(DateTime(2026, 12, 19, 23)), isFalse);
+    expect(
+      schedule.windowStart(DateTime(2026, 12, 19, 2)),
+      DateTime(2026, 12, 18, 22),
+    );
+  });
 }

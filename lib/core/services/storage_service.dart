@@ -2,11 +2,11 @@ import 'package:screen_activa/core/errors/app_exception.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class StorageService {
-  Future<String?> getString(String key);
+  String? getString(String key);
   Future<void> setString(String key, String value);
-  Future<bool?> getBool(String key);
+  bool? getBool(String key);
   Future<void> setBool(String key, bool value);
-  Future<int?> getInt(String key);
+  int? getInt(String key);
   Future<void> setInt(String key, int value);
 }
 
@@ -16,7 +16,7 @@ final class SharedPreferencesStorageService implements StorageService {
   final SharedPreferences _preferences;
 
   @override
-  Future<String?> getString(String key) async => _preferences.getString(key);
+  String? getString(String key) => _preferences.getString(key);
 
   @override
   Future<void> setString(String key, String value) async {
@@ -27,7 +27,7 @@ final class SharedPreferencesStorageService implements StorageService {
   }
 
   @override
-  Future<bool?> getBool(String key) async => _preferences.getBool(key);
+  bool? getBool(String key) => _preferences.getBool(key);
 
   @override
   Future<void> setBool(String key, bool value) async {
@@ -38,7 +38,7 @@ final class SharedPreferencesStorageService implements StorageService {
   }
 
   @override
-  Future<int?> getInt(String key) async => _preferences.getInt(key);
+  int? getInt(String key) => _preferences.getInt(key);
 
   @override
   Future<void> setInt(String key, int value) async {

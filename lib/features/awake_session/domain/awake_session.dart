@@ -13,10 +13,11 @@ final class AwakeSession {
     this.elapsed = Duration.zero,
     this.remaining,
     this.pausedByBatteryGuard = false,
+    this.stoppedByUserAt,
     this.errorMessage,
   });
 
-  const AwakeSession.inactive()
+  const AwakeSession.inactive({this.stoppedByUserAt})
       : isActive = false,
         mode = SessionMode.indefinite,
         startedAt = null,
@@ -35,6 +36,10 @@ final class AwakeSession {
   final Duration elapsed;
   final Duration? remaining;
   final bool pausedByBatteryGuard;
+
+  /// When the user explicitly ended the last session, or null if it ended on
+  /// its own. Lets the schedule respect a manual stop.
+  final DateTime? stoppedByUserAt;
   final String? errorMessage;
 
   double? get progress {
@@ -74,6 +79,7 @@ final class AwakeSession {
       elapsed: elapsed ?? this.elapsed,
       remaining: clearRemaining ? null : (remaining ?? this.remaining),
       pausedByBatteryGuard: pausedByBatteryGuard ?? this.pausedByBatteryGuard,
+      stoppedByUserAt: stoppedByUserAt,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -90,6 +96,7 @@ final class AwakeSession {
             other.elapsed == elapsed &&
             other.remaining == remaining &&
             other.pausedByBatteryGuard == pausedByBatteryGuard &&
+            other.stoppedByUserAt == stoppedByUserAt &&
             other.errorMessage == errorMessage);
   }
 
@@ -103,6 +110,7 @@ final class AwakeSession {
         elapsed,
         remaining,
         pausedByBatteryGuard,
+        stoppedByUserAt,
         errorMessage,
       );
 }

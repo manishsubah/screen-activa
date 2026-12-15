@@ -1,26 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/core/utils/duration_formatter.dart';
+import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 import 'package:screen_activa/features/awake_session/domain/awake_session.dart';
 
-class SessionStatusCard extends StatelessWidget {
+class SessionStatusCard extends ConsumerWidget {
   const SessionStatusCard({
     super.key,
-    required this.session,
     required this.onToggle,
   });
 
-  final AwakeSession session;
   final VoidCallback onToggle;
 
   static const int _segmentCount = 12;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    // Everything here except the timer text, which rebuilds on its own.
+    final session = ref.watch(
+      awakeSessionProvider.select(
+        (session) => (
+          isActive: session.isActive,
+          mode: session.mode,
+          endsAt: session.endsAt,
+          pausedByBatteryGuard: session.pausedByBatteryGuard,
+          litSegments: _litSegments(session),
+        ),
+      ),
+    );
     final isActive = session.isActive;
 
     final stateTag = isActive
@@ -31,22 +43,11 @@ class SessionStatusCard extends StatelessWidget {
 
     final endsAtText = _formatEndTime(context, session.endsAt, isActive);
 
-    final timerText = isActive
-        ? (session.remaining != null
-            ? DurationFormatter.formatCountdown(session.remaining!)
-            : DurationFormatter.formatCountdown(session.elapsed))
-        : 'OFF';
-
     final subtitleText = isActive
         ? 'Display sleep & screen lock prevented'
         : (session.pausedByBatteryGuard
-            ? 'Resume when battery rises above threshold'
+            ? 'Resumes automatically when power recovers'
             : 'Screen will sleep normally');
-
-    final progress = isActive ? (session.progress ?? 1.0).clamp(0.0, 1.0) : 0.0;
-    final litSegments = isActive
-        ? (progress * _segmentCount).round().clamp(1, _segmentCount)
-        : 0;
 
     final activeGradient = isDark
         ? const LinearGradient(
@@ -111,17 +112,19 @@ class SessionStatusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            timerText,
-            style: TextStyle(
-              fontSize: 48,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -1.4,
-              height: 1.05,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: isActive
-                  ? colorScheme.onSurface
-                  : colorScheme.onSurfaceVariant,
+          Consumer(
+            builder: (context, ref, _) => Text(
+              ref.watch(awakeSessionProvider.select(_timerText)),
+              style: TextStyle(
+                fontSize: 48,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1.4,
+                height: 1.05,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: isActive
+                    ? colorScheme.onSurface
+                    : colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -137,7 +140,7 @@ class SessionStatusCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: List.generate(_segmentCount, (index) {
-              final lit = index < litSegments;
+              final lit = index < session.litSegments;
               return Expanded(
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
@@ -172,6 +175,23 @@ class SessionStatusCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _timerText(AwakeSession session) {
+    if (!session.isActive) {
+      return 'OFF';
+    }
+    return DurationFormatter.formatCountdown(
+      session.remaining ?? session.elapsed,
+    );
+  }
+
+  static int _litSegments(AwakeSession session) {
+    if (!session.isActive) {
+      return 0;
+    }
+    final progress = (session.progress ?? 1.0).clamp(0.0, 1.0);
+    return (progress * _segmentCount).round().clamp(1, _segmentCount);
   }
 
   String _formatEndTime(
