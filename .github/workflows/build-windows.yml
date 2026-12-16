@@ -1,0 +1,41 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.47.1 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+
+      - name: Test
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          flutter test
+
+      - name: Build
+        run: flutter build windows --release
+
+      # Lets the app start on PCs without the Visual C++ runtime installed.
+      - name: Add Visual C++ runtime
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$dll" build\windows\x64\runner\Release
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Screen-Activa-Windows
+          path: build/windows/x64/runner/Release
+          if-no-files-found: error

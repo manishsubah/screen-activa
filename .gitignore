@@ -164,3 +164,6 @@ ehthumbs.db
 .buildlog/
 .swiftpm/
 migrate_working_dir/
+
+# Packaged installers
+/dist/
