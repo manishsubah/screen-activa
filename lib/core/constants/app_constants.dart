@@ -14,5 +14,21 @@ abstract final class AppConstants {
     Duration(hours: 4),
   ];
 
+  // Custom timer dialog.
+  static const int customTimerDefaultMinutes = 45;
+  static const int customTimerMaxHours = 12;
+  static const int customTimerMaxMinutes = 55;
+  static const int customTimerMinuteStep = 5;
+
+  // Battery guard, in percent.
   static const int defaultBatteryThreshold = 20;
+  static const int minBatteryThreshold = 5;
+  static const int maxBatteryThreshold = 50;
+  static const int batteryThresholdStep = 5;
+
+  // How often background checks run.
+  static const Duration sessionTickInterval = Duration(seconds: 1);
+  static const Duration trayRefreshInterval = Duration(seconds: 30);
+  static const Duration scheduleCheckInterval = Duration(seconds: 30);
+  static const Duration batteryCheckInterval = Duration(minutes: 1);
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:screen_activa/design_system/design_system.dart';
 import 'package:screen_activa/features/schedule/application/schedule_notifier.dart';
 
 class ScheduleScreen extends ConsumerWidget {
@@ -24,7 +25,7 @@ class ScheduleScreen extends ConsumerWidget {
     final notifier = ref.read(scheduleProvider.notifier);
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.huge),
       children: [
         Card(
           child: SwitchListTile(
@@ -36,7 +37,7 @@ class ScheduleScreen extends ConsumerWidget {
             onChanged: (value) => unawaited(notifier.setEnabled(value)),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.lg),
         Card(
           child: Column(
             children: [
@@ -57,7 +58,7 @@ class ScheduleScreen extends ConsumerWidget {
                   }
                 },
               ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               ListTile(
                 leading: const Icon(Icons.nights_stay_outlined),
                 title: const Text('End Time'),
@@ -78,35 +79,21 @@ class ScheduleScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Active Days',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _dayLabels.entries.map((entry) {
-                    final selected = schedule.weekdays.contains(entry.key);
-                    return FilterChip(
-                      label: Text(entry.value),
-                      selected: selected,
-                      onSelected: (_) =>
-                          unawaited(notifier.toggleWeekday(entry.key)),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
+        const SizedBox(height: AppSpacing.lg),
+        SectionCard(
+          title: 'Active Days',
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: _dayLabels.entries.map((entry) {
+              final selected = schedule.weekdays.contains(entry.key);
+              return FilterChip(
+                label: Text(entry.value),
+                selected: selected,
+                onSelected: (_) =>
+                    unawaited(notifier.toggleWeekday(entry.key)),
+              );
+            }).toList(),
           ),
         ),
       ],

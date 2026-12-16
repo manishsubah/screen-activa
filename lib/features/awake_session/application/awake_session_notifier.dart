@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:screen_activa/core/constants/app_constants.dart';
 import 'package:screen_activa/core/errors/app_exception.dart';
 import 'package:screen_activa/core/services/service_providers.dart';
 import 'package:screen_activa/core/services/tray_service.dart';
@@ -173,7 +174,7 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
 
   void _startTicker() {
     _stopTicker();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _ticker = Timer.periodic(AppConstants.sessionTickInterval, (_) {
       unawaited(_onTick());
     });
   }
@@ -200,7 +201,9 @@ class AwakeSessionNotifier extends Notifier<AwakeSession> {
         elapsed: elapsed,
         remaining: remaining,
       );
-      if (remaining.inSeconds % 30 == 0) {
+      if (remaining.inSeconds %
+              AppConstants.trayRefreshInterval.inSeconds ==
+          0) {
         await syncTray();
       }
       return;

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/core/utils/duration_formatter.dart';
+import 'package:screen_activa/design_system/design_system.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 import 'package:screen_activa/features/awake_session/domain/awake_session.dart';
 
@@ -18,9 +18,7 @@ class SessionStatusCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     // Everything here except the timer text, which rebuilds on its own.
     final session = ref.watch(
       awakeSessionProvider.select(
@@ -49,40 +47,23 @@ class SessionStatusCard extends ConsumerWidget {
             ? 'Resumes automatically when power recovers'
             : 'Screen will sleep normally');
 
-    final activeGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0x38F59E0B),
-              AppTheme.darkSurface,
-            ],
-            stops: [0.0, 0.7],
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFFBEB),
-              AppTheme.lightSurface,
-            ],
-            stops: [0.0, 0.75],
-          );
-
-    final borderColor = isActive
-        ? colorScheme.primary.withValues(alpha: isDark ? 0.32 : 0.45)
-        : colorScheme.outlineVariant;
-
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      duration: AppMotion.slow,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.huge,
+        AppSpacing.huge,
+        AppSpacing.huge,
+        AppSpacing.xxxl,
+      ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: isActive ? activeGradient : null,
-        color: isActive
-            ? null
-            : (isDark ? AppTheme.darkSurface : AppTheme.lightSurface),
-        border: Border.all(color: borderColor),
+        borderRadius: AppRadius.xl,
+        gradient: isActive ? colorScheme.sessionGradient : null,
+        color: isActive ? null : colorScheme.card,
+        border: Border.all(
+          color: isActive
+              ? colorScheme.sessionBorder
+              : colorScheme.outlineVariant,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,80 +73,54 @@ class SessionStatusCard extends ConsumerWidget {
             children: [
               Text(
                 stateTag,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.9,
+                style: AppTextStyles.overlineStrong.copyWith(
                   color: isActive
-                      ? (isDark ? AppTheme.amberBright : AppTheme.amberDeep)
+                      ? colorScheme.accentText
                       : colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
                 endsAtText,
-                style: TextStyle(
-                  fontSize: 12,
+                style: AppTextStyles.caption.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontFeatures: AppTextStyles.tabularFigures,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Consumer(
             builder: (context, ref, _) => Text(
               ref.watch(awakeSessionProvider.select(_timerText)),
-              style: TextStyle(
-                fontSize: 48,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1.4,
-                height: 1.05,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              style: AppTextStyles.timer.copyWith(
                 color: isActive
                     ? colorScheme.onSurface
                     : colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             subtitleText,
-            style: TextStyle(
-              fontSize: 12,
+            style: AppTextStyles.caption.copyWith(
               color: isActive
-                  ? colorScheme.onSurface.withValues(alpha: 0.8)
+                  ? colorScheme.textSoft
                   : colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(_segmentCount, (index) {
-              final lit = index < session.litSegments;
-              return Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 6,
-                  margin: EdgeInsets.only(
-                    right: index == _segmentCount - 1 ? 0 : 4,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(3),
-                    color: lit
-                        ? colorScheme.primary
-                        : colorScheme.onSurface.withValues(alpha: 0.1),
-                  ),
-                ),
-              );
-            }),
+          const SizedBox(height: AppSpacing.xxl),
+          SegmentedProgressBar(
+            segmentCount: _segmentCount,
+            litSegments: session.litSegments,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.xxxl),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: onToggle,
               icon: Icon(
                 isActive ? Icons.stop_rounded : Icons.bolt_rounded,
-                size: 18,
+                size: AppSize.iconMd,
               ),
               label: Text(
                 isActive ? 'Deactivate' : 'Keep Awake Indefinitely',

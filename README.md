@@ -96,8 +96,9 @@ flutter test
 
 ```text
 lib/
-├── app/         App shell, navigation, and theme
-├── core/        Shared services, constants, and helpers
-└── features/    Session, schedule, and settings screens
-test/            Automated tests
+├── app/            App shell and navigation
+├── core/           Shared services, constants, and helpers
+├── design_system/  Colors, spacing, text styles, theme, and shared widgets
+└── features/       Session, schedule, and settings screens
+test/               Automated tests
 ```

@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:screen_activa/app/theme/app_theme.dart';
+import 'package:screen_activa/core/constants/app_constants.dart';
+import 'package:screen_activa/design_system/design_system.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 import 'package:screen_activa/features/awake_session/presentation/widgets/session_status_card.dart';
 import 'package:screen_activa/features/awake_session/presentation/widgets/timer_presets_section.dart';
@@ -25,33 +26,35 @@ class HomeScreen extends ConsumerWidget {
     );
     final notifier = ref.read(awakeSessionProvider.notifier);
     final schedule = ref.watch(scheduleProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xxl,
+        AppSpacing.xxs,
+        AppSpacing.xxl,
+        AppSpacing.xxl,
+      ),
       children: [
         SessionStatusCard(
           onToggle: () => unawaited(notifier.toggleIndefinite()),
         ),
         if (errorMessage != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.lg),
           Card(
             color: colorScheme.errorContainer,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
                 errorMessage,
-                style: TextStyle(
+                style: AppTextStyles.body.copyWith(
                   color: colorScheme.onErrorContainer,
-                  fontSize: 13,
                 ),
               ),
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xxl),
         TimerPresetsSection(
           activeDuration: activeDuration,
           onSelectPreset: (duration) =>
@@ -61,14 +64,15 @@ class HomeScreen extends ConsumerWidget {
           onPickUntilTime: () =>
               unawaited(_showUntilTimePicker(context, notifier)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.lg),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.lg,
+          ),
           decoration: BoxDecoration(
-            color: isDark
-                ? AppTheme.darkSurfaceSubtle
-                : AppTheme.lightSurfaceSubtle,
-            borderRadius: BorderRadius.circular(12),
+            color: colorScheme.cardSubtle,
+            borderRadius: AppRadius.md,
             border: Border.all(color: colorScheme.outlineVariant),
           ),
           child: Row(
@@ -78,8 +82,7 @@ class HomeScreen extends ConsumerWidget {
                 child: RichText(
                   overflow: TextOverflow.ellipsis,
                   text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: AppTextStyles.caption.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                     children: [
@@ -90,20 +93,17 @@ class HomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           color: colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontFeatures: AppTextStyles.tabularFigures,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 schedule.enabled ? 'ON' : 'OFF',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
+                style: AppTextStyles.stateLabel.copyWith(
                   color: schedule.enabled
                       ? colorScheme.secondary
                       : colorScheme.onSurfaceVariant,
@@ -121,7 +121,7 @@ class HomeScreen extends ConsumerWidget {
     AwakeSessionNotifier notifier,
   ) async {
     int hours = 0;
-    int minutes = 45;
+    int minutes = AppConstants.customTimerDefaultMinutes;
 
     final selected = await showDialog<Duration>(
       context: context,
@@ -140,8 +140,8 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(
                         child: Slider(
                           value: hours.toDouble(),
-                          max: 12,
-                          divisions: 12,
+                          max: AppConstants.customTimerMaxHours.toDouble(),
+                          divisions: AppConstants.customTimerMaxHours,
                           onChanged: (value) =>
                               setState(() => hours = value.round()),
                         ),
@@ -155,8 +155,9 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(
                         child: Slider(
                           value: minutes.toDouble(),
-                          max: 55,
-                          divisions: 11,
+                          max: AppConstants.customTimerMaxMinutes.toDouble(),
+                          divisions: AppConstants.customTimerMaxMinutes ~/
+                              AppConstants.customTimerMinuteStep,
                           onChanged: (value) =>
                               setState(() => minutes = value.round()),
                         ),

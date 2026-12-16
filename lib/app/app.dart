@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/core/constants/app_constants.dart';
 import 'package:screen_activa/core/services/service_providers.dart';
 import 'package:screen_activa/core/services/tray_service.dart';
+import 'package:screen_activa/design_system/design_system.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 import 'package:screen_activa/features/awake_session/presentation/home_screen.dart';
 import 'package:screen_activa/features/schedule/application/schedule_notifier.dart';
@@ -85,65 +85,24 @@ class _ScreenActivaAppState extends ConsumerState<ScreenActivaApp> {
           final colorScheme = Theme.of(context).colorScheme;
           return Scaffold(
             appBar: AppBar(
-              toolbarHeight: 52,
-              titleSpacing: 16,
+              toolbarHeight: AppSize.appBar,
+              titleSpacing: AppSpacing.xxl,
               title: Row(
                 children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isActive
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                      boxShadow: isActive
-                          ? [
-                              BoxShadow(
-                                color: colorScheme.primary.withValues(alpha: 0.7),
-                                blurRadius: 8,
-                              ),
-                            ]
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                  StatusDot(isActive: isActive),
+                  const SizedBox(width: AppSpacing.md),
                   Text(
                     titles[_selectedIndex],
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                    ),
+                    style: AppTextStyles.screenTitle,
                   ),
                 ],
               ),
               actions: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: (isActive
-                              ? colorScheme.secondary
-                              : colorScheme.onSurfaceVariant)
-                          .withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      isActive ? 'Active' : 'Idle',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isActive
-                            ? colorScheme.secondary
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                  padding: const EdgeInsets.only(right: AppSpacing.xxl),
+                  child: StatusPill(
+                    label: isActive ? 'Active' : 'Idle',
+                    isActive: isActive,
                   ),
                 ),
               ],

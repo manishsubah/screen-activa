@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:screen_activa/core/constants/app_constants.dart';
 import 'package:screen_activa/core/services/service_providers.dart';
 import 'package:screen_activa/core/services/storage_service.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
@@ -110,7 +111,7 @@ class ScheduleNotifier extends Notifier<WorkSchedule> {
 
   void _startEvaluator() {
     _stopEvaluator();
-    _evaluator = Timer.periodic(const Duration(seconds: 30), (_) {
+    _evaluator = Timer.periodic(AppConstants.scheduleCheckInterval, (_) {
       unawaited(evaluateNow());
     });
   }

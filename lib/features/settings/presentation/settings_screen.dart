@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screen_activa/core/constants/app_constants.dart';
 import 'package:screen_activa/core/constants/legal_constants.dart';
+import 'package:screen_activa/design_system/design_system.dart';
 import 'package:screen_activa/features/settings/application/settings_notifier.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -15,45 +16,31 @@ class SettingsScreen extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.huge),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Appearance',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text('System'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Light'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Dark'),
-                    ),
-                  ],
-                  selected: {settings.themeMode},
-                  onSelectionChanged: (selection) =>
-                      unawaited(notifier.setThemeMode(selection.first)),
-                ),
-              ],
-            ),
+        SectionCard(
+          title: 'Appearance',
+          child: SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(
+                value: ThemeMode.system,
+                label: Text('System'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                label: Text('Light'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                label: Text('Dark'),
+              ),
+            ],
+            selected: {settings.themeMode},
+            onSelectionChanged: (selection) =>
+                unawaited(notifier.setThemeMode(selection.first)),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.lg),
         Card(
           child: Column(
             children: [
@@ -68,18 +55,25 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (settings.batteryGuardEnabled)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xxl,
+                    0,
+                    AppSpacing.xxl,
+                    AppSpacing.lg,
+                  ),
                   child: Slider(
                     value: settings.batteryThreshold.toDouble(),
-                    min: 5,
-                    max: 50,
-                    divisions: 9,
+                    min: AppConstants.minBatteryThreshold.toDouble(),
+                    max: AppConstants.maxBatteryThreshold.toDouble(),
+                    divisions: (AppConstants.maxBatteryThreshold -
+                            AppConstants.minBatteryThreshold) ~/
+                        AppConstants.batteryThresholdStep,
                     label: '${settings.batteryThreshold}%',
                     onChanged: (value) =>
                         unawaited(notifier.setBatteryThreshold(value.round())),
                   ),
                 ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               SwitchListTile(
                 title: const Text('Pause When Unplugged'),
                 subtitle: const Text(
@@ -92,7 +86,7 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.lg),
         Card(
           child: Column(
             children: [
@@ -105,7 +99,7 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (value) =>
                     unawaited(_setLaunchAtStartup(context, notifier, value)),
               ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               SwitchListTile(
                 title: const Text('Global Shortcut (Alt + Shift + A)'),
                 subtitle: const Text(
@@ -118,7 +112,7 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.lg),
         Card(
           child: Column(
             children: [
@@ -134,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               ListTile(
                 leading: const Icon(Icons.gavel_outlined),
                 title: const Text('License'),
@@ -148,7 +142,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               ListTile(
                 leading: const Icon(Icons.article_outlined),
                 title: const Text('Open Source Licenses'),
@@ -160,7 +154,7 @@ class SettingsScreen extends ConsumerWidget {
                   applicationVersion: AppConstants.appVersion,
                 ),
               ),
-              const Divider(height: 1),
+              const Divider(height: AppSize.hairline),
               const ListTile(
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('Version'),
@@ -201,7 +195,7 @@ class SettingsScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
         content: SizedBox(
-          width: 360,
+          width: AppSize.dialogWidth,
           child: SingleChildScrollView(
             child: Text(
               body.trim(),

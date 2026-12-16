@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:screen_activa/app/app.dart';
-import 'package:screen_activa/app/theme/app_theme.dart';
 import 'package:screen_activa/core/services/service_providers.dart';
+import 'package:screen_activa/design_system/atoms/theme/app_color_schemes.dart';
 import 'package:screen_activa/features/awake_session/application/awake_session_notifier.dart';
 
 import 'fakes/fake_services.dart';
@@ -109,7 +109,7 @@ void main() {
     final storage = InMemoryStorageService();
     await storage.setString('settings_theme_mode', 'dark');
     await pumpApp(tester, storage);
-    expect(surfaceColor(tester), AppTheme.darkGround);
+    expect(surfaceColor(tester), AppColorSchemes.dark.surface);
   });
 
   testWidgets('a stored value of the wrong type falls back to defaults',

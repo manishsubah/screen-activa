@@ -7,8 +7,11 @@ alwaysApply: true
 
 ## Architecture
 - Use feature-first Clean Modular Architecture under `lib/`:
-  - `lib/app/`: Root `MaterialApp`, navigation, and `AppTheme`.
+  - `lib/app/`: Root `MaterialApp` and navigation.
   - `lib/core/`: Shared constants, typed exceptions, abstract service interfaces, platform implementations, and pure utilities.
+  - `lib/design_system/`: The only place for visual values. Import it through `design_system.dart`.
+    - `atoms/`: Colors, spacing, sizes, corner radii, motion, text styles, and `AppTheme`.
+    - `molecules/`: Small widgets built from atoms. They know nothing about features or Riverpod.
   - `lib/features/<feature>/`:
     - `domain/`: Immutable entities, value objects, enums, and feature-specific contracts.
     - `application/`: Riverpod `Notifier` / `AsyncNotifier` state controllers and providers.
@@ -27,6 +30,8 @@ alwaysApply: true
 - Enable and respect strict Dart typing (`strict-casts`, `strict-inference`, `strict-raw-types`).
 - Use `ConsumerWidget` or `ConsumerStatefulWidget` and watch only the minimal state needed (`ref.watch(provider.select(...))` when appropriate).
 - Always dispose timers, streams, and listeners cleanly (`ref.onDispose`).
+- Never write raw colors, sizes, durations, or text styles in screens. Use the design system. `AppPalette` is private to the design system; screens use theme colors or `AppColorRoles`.
+- Put limits, defaults, and intervals in `AppConstants`.
 - Never leave dead code, tutorial comments, or `print()` calls in production code.
 
 ## Testing

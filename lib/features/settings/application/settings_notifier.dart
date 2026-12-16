@@ -79,7 +79,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> setBatteryThreshold(int threshold) async {
-    final clamped = threshold.clamp(5, 80);
+    final clamped = threshold.clamp(
+      AppConstants.minBatteryThreshold,
+      AppConstants.maxBatteryThreshold,
+    );
     state = state.copyWith(batteryThreshold: clamped);
     await _storage.setInt(_batteryThresholdKey, clamped);
     await checkPowerGuard();
@@ -142,7 +145,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     _powerSubscription = _powerService.watchPowerSource().listen((_) {
       unawaited(checkPowerGuard());
     });
-    _batteryPollTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+    _batteryPollTimer = Timer.periodic(AppConstants.batteryCheckInterval, (_) {
       unawaited(checkPowerGuard());
     });
     await _syncLaunchAtStartup();
